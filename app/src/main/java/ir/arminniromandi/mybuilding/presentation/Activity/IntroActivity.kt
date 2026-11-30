@@ -3,13 +3,10 @@ package ir.arminniromandi.mybuilding.presentation.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.SideEffect
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.AppTheme
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.statusBarIntro
 import ir.arminniromandi.mybuilding.presentation.ui.IntroScreen
-
 
 /*
 * Intro Activity
@@ -24,23 +21,11 @@ import ir.arminniromandi.mybuilding.presentation.ui.IntroScreen
 class IntroActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            AppTheme {
-                val systemUiController = rememberSystemUiController()
-                SideEffect {
-                    systemUiController.setSystemBarsColor(statusBarIntro)
-                }
-
+            AppTheme(dynamicColor = false) {
                 IntroScreen()
             }
         }
     }
-
-
-
-
 }
-
-
-
-

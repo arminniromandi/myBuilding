@@ -92,7 +92,7 @@ class IntroViewModel @Inject constructor(
 
         }
     }
-    fun insertAllBUnit(allUnit :List<Int?>){
+    fun insertAllBUnit(allUnit :List<Int?>, onComplete: () -> Unit = {}){
         Log.i("IntroTest" , "h name ${_name.value}")
 
 
@@ -108,6 +108,7 @@ class IntroViewModel @Inject constructor(
                 ))
             }
             println("saved")
+            onComplete()
         }
     }
 
