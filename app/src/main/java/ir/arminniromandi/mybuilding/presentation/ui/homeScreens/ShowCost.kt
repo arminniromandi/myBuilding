@@ -1,37 +1,49 @@
 package ir.arminniromandi.mybuilding.presentation.ui.homeScreens
 
-
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.AlertDialog
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,468 +55,566 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import ir.arminniromandi.mybuilding.R
 import ir.arminniromandi.mybuilding.data.local.dataBase.dataModel.BuildingTable.CostInMonth
 import ir.arminniromandi.mybuilding.data.local.dataBase.dataModel.BuildingTable.Relationship.CostForUnitDetails
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.checkBox
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.customButton
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.primary
-import ir.arminniromandi.mybuilding.presentation.customUi.DialogText
+import ir.arminniromandi.mybuilding.presentation.navigation.Screens.HomeScreens
 import ir.arminniromandi.mybuilding.presentation.viewModel.home.ShowCostViewModel
 import ir.arminniromandi.mybuilding.utils.date.Conststanse.IntFormat
 
+private val SmoothEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+private fun formatToman(amount: Int): String =
+    if (amount == 0) "۰" else "${IntFormat.format(amount)}"
 
 @Composable
 fun ShowCost(
     navigate: NavHostController,
-    viewModel: ShowCostViewModel = hiltViewModel<ShowCostViewModel>()
+    viewModel: ShowCostViewModel = hiltViewModel()
 ) {
-
     val costPerUnit by viewModel.costPerUnit.collectAsState()
     val mouths by viewModel.mounths.collectAsState()
-    val color = if (isSystemInDarkTheme()) Color.White else Color.Black
-
     val showDialog by viewModel.showExposeDialog.collectAsState()
     val isOnAllCostShow by viewModel.isOnAllCostShow.collectAsState()
-
     val detailsInMouth by viewModel.monthDetails.collectAsState()
-
-
-
+    var clickedMouthId by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         viewModel.getMonths()
     }
 
-
-
-
-    var clickedMouthId by remember {
-        mutableIntStateOf(0)
+    LaunchedEffect(Unit, clickedMouthId) {
+        viewModel.getCostPerUnitWithMounth(clickedMouthId)
     }
 
-
-        LaunchedEffect( Unit, clickedMouthId) {
-            viewModel.getCostPerUnitWithMounth(clickedMouthId)
-        }
-
-
-
-
-
+    BackHandler(enabled = isOnAllCostShow) {
+        viewModel.changeisOnAllCostShow(false)
+    }
 
     if (showDialog) {
         detailsInMouth?.let { details ->
-
-            Dialog(
+            MonthDetailsDialog(
                 details = details,
-                onDismis = viewModel::closeDialogState
+                onDismiss = viewModel::closeDialogState
             )
         }
     }
 
-
-    val state = LazyGridState()
-
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
     ) {
-
+        // Top Header Bar
         Row(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(68.dp)
-                    .clip(RoundedCornerShape(12.dp))
-
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable {
-
-                        if (isOnAllCostShow) {
-                            viewModel.showDialog(clickedMouthId)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                IconButton(
+                    onClick = {
+                        if (!isOnAllCostShow) {
+                            navigate.navigate(HomeScreens.Home.screenName)
                         } else {
-
-                            /*CoroutineScope(Dispatchers.IO).launch {
-                                val db = DBHandler
-                                    .getDataBase(context)
-                                    .buildingDao()
-                                db.deleteCost()
-                                db.deleteMounth()
-                            }*/
-
+                            viewModel.changeisOnAllCostShow(false)
                         }
-
                     },
-                contentAlignment = Alignment.Center
-            ) {
-
-                Text(
-                    text = if (!isOnAllCostShow) "تمامی هزینه ها" else "برای نمایش ریز هزینه کلیک کنید",
-                    style = TextStyle(
-                        fontFamily = FontFamily(
-                            Font(R.font.yekanbakh)
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 20.sp,
-                        color = Color.White
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (!isOnAllCostShow) {
+                            Icons.Outlined.Home
+                        } else {
+                            Icons.AutoMirrored.Rounded.ArrowBack
+                        },
+                        contentDescription = if (!isOnAllCostShow) "بازگشت به خانه" else "بازگشت به لیست ماه‌ها",
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
-                )
-            }
-
-            IconButton(
-                onClick = {
-                    if (!isOnAllCostShow) {
-                        navigate.navigate("home")
-                    } else {
-                        viewModel.changeisOnAllCostShow(false)
-                    }
-
                 }
-            ) {
-                Icon(
-                    imageVector = if (!isOnAllCostShow) Icons.Outlined.Home else Icons.Default.ArrowForward,
-                    modifier = Modifier.size(45.dp),
-                    contentDescription = "",
-                    tint = color
-                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = if (!isOnAllCostShow) "تمامی شارژها" else "جزئیات شارژ واحدها",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = if (!isOnAllCostShow) {
+                            "ماه مورد نظر را انتخاب کنید"
+                        } else {
+                            "وضعیت پرداخت هر واحد را ثبت کنید"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
+            if (isOnAllCostShow) {
+                FilledTonalButton(
+                    onClick = { viewModel.showDialog(clickedMouthId) },
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ReceiptLong,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "ریز هزینه",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+            }
         }
 
-        Divider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            thickness = 0.5.dp
-        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally
-
-
-        ) {
-            if (isOnAllCostShow) {
-                ShowCostByMouth(costPerUnit, viewModel,color)
+        AnimatedContent(
+            targetState = isOnAllCostShow,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                fadeIn(tween(240, easing = SmoothEaseOut)) togetherWith
+                    fadeOut(tween(160))
+            },
+            label = "costViewTransition"
+        ) { showingUnits ->
+            if (showingUnits) {
+                ShowCostByMouth(
+                    cost = costPerUnit,
+                    viewModel = viewModel
+                )
             } else {
-
-                if (mouths.isNotEmpty())
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier
-                            .padding(12.dp),
-                        state = state,
-                        reverseLayout = false
-                    ) {
-
-
-
-
-                        items(
-                            mouths ,
-                            key = {
-                                it.C_MonthId
-                            }) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(primary)
-                                    .clickable(true) {
-                                        clickedMouthId = it.C_MonthId
-                                        viewModel.changeisOnAllCostShow(true)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = it.CostInMounthAndYear,
-                                        style = TextStyle(
-                                            color = Color.White,
-                                            fontFamily = FontFamily(Font(R.font.yekanbakh))
-                                        ),
-                                        fontSize = 24.sp,
-                                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
-                                    )
-
-
-                                    Text(
-                                        text = IntFormat.format(it.sumOfAll),
-                                        style = TextStyle(
-                                            fontFamily = FontFamily(Font(R.font.yekanbakh)),
-                                            color = Color.White
-                                        ),
-                                        fontSize = 24.sp,
-                                        modifier = Modifier
-                                            .padding(bottom = 12.dp)
-                                            .align(Alignment.CenterHorizontally)
-                                    )
-                                }
-
-                            }
-
-                        }
-
+                MonthsGrid(
+                    months = mouths,
+                    onMonthClick = { monthId ->
+                        clickedMouthId = monthId
+                        viewModel.changeisOnAllCostShow(true)
+                    },
+                    onAddChargeClick = {
+                        navigate.navigate(HomeScreens.Add.screenName)
                     }
-                else
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthsGrid(
+    months: List<CostInMonth>,
+    onMonthClick: (Int) -> Unit,
+    onAddChargeClick: () -> Unit
+) {
+    if (months.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ReceiptLong,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Text(
+                        text = "هنوز شارژی محاسبه نشده است",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "برای محاسبه و ثبت اولین شارژ ماهانه ساختمان، دکمه زیر را لمس کنید.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Button(
+                        onClick = onAddChargeClick,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Text(
-                            "هیچ شارژی محاسبه نکرده اید برای محاسبه جدید روی + کلیک کنید",
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = "محاسبه شارژ جدید",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(start = 6.dp)
                         )
                     }
+                }
             }
-
         }
+        return
     }
 
-
-}
-
-
-@Composable
-private fun ShowCostByMouth(cost: List<CostForUnitDetails>, viewModel : ShowCostViewModel, color: Color) {
-
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-
-            .padding(vertical = 24.dp, horizontal = 24.dp)
+    val gridState = rememberLazyGridState()
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        state = gridState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        items(
+            items = months,
+            key = { it.C_MonthId }
+        ) { month ->
+            Surface(
+                onClick = { onMonthClick(month.C_MonthId) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 112.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = month.CostInMounthAndYear,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
 
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "پرداخت",
-                fontSize = 20.sp,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    color = color
-                )
-            )
-
-            Text(
-                text = "هزینه",
-                fontSize = 20.sp,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    color = color
-                )
-            )
-
-            Text(
-                text = "واحد",
-                fontSize = 20.sp,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    color = color
-                )
-            )
-
-        }
-
-
-
-        LazyColumn(
-            Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-
-
-        ) {
-
-            itemsIndexed(cost) { index, item ->
-                CostItems(item, index + 1 , viewModel)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${formatToman(month.sumOfAll)} تومان",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "مشاهده واحدها",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
-
         }
-
-
     }
-
-
 }
 
 @Composable
-private fun CostItems(data: CostForUnitDetails, index: Int ,viewModel: ShowCostViewModel) {
-
-
-    val cost = IntFormat.format(data.costForUnit.C_Cost)
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(68.dp)
-            .padding(vertical = 8.dp, horizontal = 12.dp)
-            .drawBehind {
-                drawRoundRect(
-                    primary,
-                    cornerRadius = CornerRadius(12.dp.toPx())
-                )
-            }
-            .padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-
-        Checkbox(
-            checked = data.costForUnit.isPaid,
-
-            onCheckedChange = {
-                println(it)
-                viewModel.changePaidState(data.costForUnit.copy(isPaid = it))
-            },
-            colors = CheckboxDefaults.colors(
-                checkedColor = checkBox,
-                uncheckedColor = Color.White,
-                checkmarkColor = Color.White
-
-            ),
-            modifier = Modifier.size(width = 26.dp, height = 24.dp)
-
-        )
-
-
-        Text(
-            text = cost.toString(),
-            fontSize = 24.sp,
-            color = Color.White,
-            style = TextStyle(
-                fontFamily = FontFamily(
-                    Font(R.font.yekanbakh)
-                )
-            )
-        )
-
-        Text(
-            text = index.toString(),
-            color = Color.White,
-            fontSize = 24.sp,
-            style = TextStyle(
-                fontFamily = FontFamily(
-                    Font(R.font.yekanbakh)
-                )
-            )
-        )
-
-
-    }
-
-
-}
-
-
-@Composable
-private fun Dialog(
-    details: CostInMonth,
-    onDismis : () -> Unit
+private fun ShowCostByMouth(
+    cost: List<CostForUnitDetails>,
+    viewModel: ShowCostViewModel
 ) {
+    val paidCount = cost.count { it.costForUnit.isPaid }
 
-
-
-    AlertDialog(
-        onDismissRequest = { onDismis },
-        backgroundColor = Color.DarkGray,
-        confirmButton = {
-
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Summary strip
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.Start
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    text = "تعداد کل: ${cost.size} واحد",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "پرداخت شده: $paidCount از ${cost.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
 
-                Button(
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = customButton
-                    ),
-                    onClick = { onDismis() }) {
+        if (cost.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "اطلاعاتی برای این ماه یافت نشد.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(
+                    items = cost,
+                    key = { _, item -> item.costForUnit.C_id }
+                ) { index, item ->
+                    CostItems(item, index + 1, viewModel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CostItems(
+    data: CostForUnitDetails,
+    index: Int,
+    viewModel: ShowCostViewModel
+) {
+    val cost = formatToman(data.costForUnit.C_Cost)
+    val unitNumber = data.unit.U_Number.takeIf { it > 0 } ?: index
+    val isPaid = data.costForUnit.isPaid
+
+    val borderColor by animateColorAsState(
+        targetValue = if (isPaid) {
+            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = tween(durationMillis = 200, easing = SmoothEaseOut),
+        label = "costItemBorder"
+    )
+
+    val badgeContainer by animateColorAsState(
+        targetValue = if (isPaid) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        animationSpec = tween(durationMillis = 200, easing = SmoothEaseOut),
+        label = "costItemBadge"
+    )
+
+    val badgeContent by animateColorAsState(
+        targetValue = if (isPaid) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(durationMillis = 200, easing = SmoothEaseOut),
+        label = "costItemBadgeContent"
+    )
+
+    Surface(
+        onClick = {
+            viewModel.changePaidState(data.costForUnit.copy(isPaid = !isPaid))
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 68.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(badgeContainer),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "اوکی", fontSize = 20.sp, fontFamily = FontFamily(
-                            Font(R.font.yekanbakhr)
-                        ),
-                        color = Color.White
+                        text = unitNumber.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = badgeContent
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "واحد $unitNumber",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (isPaid) "پرداخت شده" else "در انتظار پرداخت",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isPaid) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "$cost تومان",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Checkbox(
+                    checked = isPaid,
+                    onCheckedChange = { checked ->
+                        viewModel.changePaidState(data.costForUnit.copy(isPaid = checked))
+                    },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = MaterialTheme.colorScheme.secondary,
+                        uncheckedColor = MaterialTheme.colorScheme.outline,
+                        checkmarkColor = MaterialTheme.colorScheme.onSecondary
+                    ),
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthDetailsDialog(
+    details: CostInMonth,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        title = {
+            Text(
+                text = "ریز هزینه‌های ${details.CostInMounthAndYear}",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CostDetailRow(
+                        label = "هزینه آب",
+                        value = "${formatToman(details.costWater)} تومان"
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CostDetailRow(
+                        label = "هزینه‌های مشترک",
+                        value = "${formatToman(details.cost)} تومان"
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CostDetailRow(
+                        label = "جمع کل ماه",
+                        value = "${formatToman(details.sumOfAll)} تومان",
+                        emphasize = true
                     )
                 }
             }
         },
-        title = {
-            Text(
-                text = "ریز هزینه های این ماه",
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.End,
-                fontFamily = FontFamily(Font(R.font.yekanbakh)),
-
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
+            ) {
+                Text(
+                    text = "بستن",
+                    style = MaterialTheme.typography.labelLarge
                 )
-        },
-        text = {
-            Column(horizontalAlignment = Alignment.End) {
-
-                DialogText("هزینه آب :  ${IntFormat.format(details.costWater)}")
-                DialogText("هزینه این ماه :  ${IntFormat.format(details.cost)}")
-                DialogText(" هزینه کل :  ${IntFormat.format(details.sumOfAll)}")
             }
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-
-
+        }
     )
+}
 
-
+@Composable
+private fun CostDetailRow(
+    label: String,
+    value: String,
+    emphasize: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = if (emphasize) {
+                MaterialTheme.typography.titleMedium
+            } else {
+                MaterialTheme.typography.titleSmall
+            },
+            color = if (emphasize) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+    }
 }

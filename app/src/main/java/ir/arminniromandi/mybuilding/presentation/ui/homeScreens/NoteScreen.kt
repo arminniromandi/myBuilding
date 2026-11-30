@@ -1,45 +1,39 @@
 package ir.arminniromandi.mybuilding.presentation.ui.homeScreens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Button
-import androidx.compose.material.TextButton
-import androidx.compose.material.contentColorFor
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,11 +41,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,31 +52,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
-import ir.arminniromandi.mybuilding.R
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.primary
 import ir.arminniromandi.mybuilding.presentation.viewModel.home.NoteViewModel
-import androidx.compose.material.MaterialTheme as MaterialTheme2
-import androidx.compose.material3.MaterialTheme as MaterialTheme3
 import ir.arminniromandi.mybuilding.data.local.dataBase.dataModel.NoteTable.Note as NoteEntity
 
+private val SmoothEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable
 fun NoteScreen(
@@ -92,123 +70,148 @@ fun NoteScreen(
     val notes by viewModel.notes.collectAsState()
     val isAddDialogVisible by viewModel.isAddDialogVisible.collectAsState()
     val noteText by viewModel.noteText.collectAsState()
-    val isFabExpanded by viewModel.isFabExpanded.collectAsState()
+    var isDeleteDialogVisible by remember { mutableStateOf(false) }
 
-    var isDeleteDialogVisble by
-            remember {
-                mutableStateOf(false)
-            }
-    val textColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
-
-
-
-    if (isDeleteDialogVisble){
+    if (isDeleteDialogVisible) {
         DeleteAllNotesDialog(
-          onDismiss = {isDeleteDialogVisble = false},
-            onConfirmDelete = {viewModel.deleteAllNotes()}
+            onDismiss = { isDeleteDialogVisible = false },
+            onConfirmDelete = { viewModel.deleteAllNotes() }
         )
     }
 
-
+    if (isAddDialogVisible) {
+        CustomDialog(
+            noteText = noteText,
+            onTextChanged = viewModel::onNoteTextChanged,
+            onCancelClick = viewModel::closeAddDialog,
+            onConfirmClick = viewModel::insertNote
+        )
+    }
 
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            MainUI(
-                expanded = isFabExpanded,
-                onMainFabClick = viewModel::toggleFab,
-                onAddClick = viewModel::openAddDialog
-            )
+            ExtendedFloatingActionButton(
+                onClick = viewModel::openAddDialog,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "یادداشت جدید",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
+                .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Header
             Row(
-                Modifier
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(
-                    onClick = { isDeleteDialogVisble = true }
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.trash),
-                        contentDescription = "",
-                        tint = textColor
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "یادداشت‌ها",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = if (notes.isEmpty()) {
+                            "لیست کارهای ساختمان خالی است"
+                        } else {
+                            "${notes.count { !it.Checked }} مورد باقی‌مانده از ${notes.size}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                val primaryColor = MaterialTheme3.colorScheme.primary
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .height(68.dp)
-                        .drawBehind {
-                            drawRoundRect(
-                                primaryColor,
-                                cornerRadius = CornerRadius(10.dp.toPx())
-                            )
-                        },
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    Text(
-                        modifier = Modifier.padding(end = 12.dp),
-                        text = "یادداشت ها",
-                        style = TextStyle(
-                            fontFamily = FontFamily(
-                                Font(R.font.yekanbakh)
-                            ),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 20.sp,
-                            color = Color.White
+                if (notes.isNotEmpty()) {
+                    IconButton(
+                        onClick = { isDeleteDialogVisible = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "حذف همه یادداشت‌ها",
+                            tint = MaterialTheme.colorScheme.error
                         )
-                    )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            ShowNote(
-                notes = notes,
-                onCheckedChange = viewModel::updateChecked
-            )
-        }
-    }
-
-    if (isAddDialogVisible) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    color = contentColorFor(MaterialTheme2.colors.background)
-                        .copy(alpha = 0.6f)
+            if (notes.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.EventNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Text(
+                                text = "یادداشتی ثبت نشده است",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "برای ثبت یادداشت یا کارهای ضروری ساختمان، دکمه «یادداشت جدید» را لمس کنید.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else {
+                ShowNote(
+                    notes = notes,
+                    onCheckedChange = viewModel::updateChecked
                 )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = viewModel::closeAddDialog
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            CustomDialog(
-                noteText = noteText,
-                onTextChanged = viewModel::onNoteTextChanged,
-                onCancelClick = viewModel::closeAddDialog,
-                onConfirmClick = viewModel::insertNote
-            )
+            }
         }
     }
-
-
-
 }
 
 @Composable
@@ -216,9 +219,14 @@ fun ShowNote(
     notes: List<NoteEntity>,
     onCheckedChange: (NoteEntity, Boolean) -> Unit
 ) {
-    LazyColumn {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         items(
-            items = notes
+            items = notes,
+            key = { it.Note_id }
         ) { note ->
             NoteItem(
                 data = note,
@@ -233,203 +241,133 @@ fun NoteItem(
     data: NoteEntity,
     onCheckedChange: (NoteEntity, Boolean) -> Unit
 ) {
-    val textColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
+    val containerColor by animateColorAsState(
+        targetValue = if (data.Checked) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = tween(durationMillis = 200, easing = SmoothEaseOut),
+        label = "noteContainerColor"
+    )
 
-    Row(
+    val textColor by animateColorAsState(
+        targetValue = if (data.Checked) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = tween(durationMillis = 200, easing = SmoothEaseOut),
+        label = "noteTextColor"
+    )
+
+    Surface(
+        onClick = { onCheckedChange(data, !data.Checked) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .defaultMinSize(minHeight = 56.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Checkbox(
                 checked = data.Checked,
                 onCheckedChange = { checked ->
                     onCheckedChange(data, checked)
                 },
-                modifier = Modifier.size(width = 26.dp, height = 24.dp)
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary,
+                    uncheckedColor = MaterialTheme.colorScheme.outline,
+                    checkmarkColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.size(48.dp)
             )
 
             Text(
                 text = data.Note,
-                color = textColor,
-                fontSize = 24.sp,
-                style = TextStyle(
+                style = MaterialTheme.typography.bodyLarge.copy(
                     textDecoration = if (data.Checked) {
                         TextDecoration.LineThrough
                     } else {
                         TextDecoration.None
                     }
                 ),
-                fontFamily = FontFamily(
-                    Font(R.font.yekanbakh)
-                )
+                color = textColor,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
             )
         }
     }
 }
-
-@Composable
-fun MainUI(
-    expanded: Boolean,
-    onMainFabClick: () -> Unit,
-    onAddClick: () -> Unit
-) {
-    val items = listOf(
-        MiniFabItems(
-            icon = Icons.Filled.Add,
-            title = "Add"
-        )
-    )
-
-    Column(horizontalAlignment = Alignment.End) {
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { it }) + expandVertically(),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { it }) + shrinkVertically()
-        ) {
-            Column(Modifier.padding(bottom = 8.dp)) {
-                items.forEach { item ->
-                    ItemUi(
-                        icon = item.icon,
-                        onClick = onAddClick
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-
-        val transition = updateTransition(
-            targetState = expanded,
-            label = "transition"
-        )
-
-        val rotation by transition.animateFloat(label = "rotation") {
-            if (it) 315f else 0f
-        }
-
-        FloatingActionButton(
-            onClick = onMainFabClick,
-            containerColor = primary,
-            contentColor = Color.White
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = "",
-                modifier = Modifier.rotate(rotation)
-            )
-        }
-    }
-}
-
-@Composable
-fun ItemUi(
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End
-    ) {
-        SmallFloatingActionButton(
-            onClick = onClick,
-            modifier = Modifier.size(45.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = ""
-            )
-        }
-    }
-}
-
 
 @Composable
 fun DeleteAllNotesDialog(
     onDismiss: () -> Unit,
     onConfirmDelete: () -> Unit
 ) {
-
-    CompositionLocalProvider(
-        LocalLayoutDirection provides LayoutDirection.Rtl
-    ) {
-
-        AlertDialog(
-
-            onDismissRequest = {
-                onDismiss()
-            },
-
-            title = {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        title = {
+            Text(
+                text = "حذف همه یادداشت‌ها",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Text(
+                text = "آیا مطمئن هستید که می‌خواهید تمام یادداشت‌ها را حذف کنید؟ این عملیات قابل بازگشت نیست.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirmDelete()
+                    onDismiss()
+                },
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
+            ) {
                 Text(
-                    text = "حذف همه یادداشت‌ها",
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "حذف همه",
+                    style = MaterialTheme.typography.labelLarge
                 )
-            },
-
-            text = {
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
                 Text(
-                    text = "آیا مطمئن هستید که می‌خواهید تمام یادداشت‌ها را حذف کنید؟ این عملیات قابل بازگشت نیست.",
+                    text = "لغو",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            },
-
-
-            confirmButton = {
-
-                androidx.compose.material3.Button (
-                    onClick = {
-                        onConfirmDelete()
-                        onDismiss()
-                    },
-
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-
-                ) {
-
-                    Text("حذف")
-                }
-            },
-
-
-            dismissButton = {
-
-                OutlinedButton(
-
-                    onClick = {
-                        onDismiss()
-                    },
-
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
-
-                ) {
-
-                    Text("لغو")
-                }
-            },
-
-
-            containerColor = MaterialTheme.colorScheme.surface,
-
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-
-            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+            }
+        }
+    )
 }
-
 
 @Composable
 fun CustomDialog(
@@ -438,114 +376,86 @@ fun CustomDialog(
     onCancelClick: () -> Unit,
     onConfirmClick: () -> Unit
 ) {
+    AlertDialog(
+        onDismissRequest = onCancelClick,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        title = {
+            Text(
+                text = "ثبت یادداشت جدید",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "متن یادداشت یا کار مورد نظر را وارد کنید.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-    val textColor = if (isSystemInDarkTheme()) Color.Black else Color.White
-
-    Dialog(
-        onDismissRequest = onCancelClick
-    ) {
-        CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp,
-                shadowElevation = 12.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Text(
-                        text = "ثبت یادداشت",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "یادداشت موردنظر خود را وارد کنید.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = onTextChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = {
-                            Text(text = "متن یادداشت")
-                        },
-                        placeholder = {
-                            Text(text = "برای مثال: پرداخت هزینه آب")
-                        },
-                        maxLines = 5,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(
-                            imeAction = ImeAction.Done
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                if (noteText.isNotBlank()) {
-                                    onConfirmClick()
-                                }
-                            }
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor =
-                                MaterialTheme.colorScheme.primary,
-                            focusedLabelColor =
-                                MaterialTheme.colorScheme.primary
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = onTextChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text(
+                            text = "متن یادداشت",
+                            style = MaterialTheme.typography.bodyMedium
                         )
+                    },
+                    placeholder = {
+                        Text(
+                            text = "مثلاً: سرویس آسانسور آخر هفته",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    maxLines = 5,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (noteText.isNotBlank()) onConfirmClick()
+                        }
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(
-                            onClick = onCancelClick
-                        ) {
-                            Text(text = "انصراف")
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Button(
-                            onClick = onConfirmClick,
-                            enabled = noteText.isNotBlank(),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(
-                                horizontal = 24.dp,
-                                vertical = 12.dp
-                            )
-                        ) {
-                            Text(
-                                text = "ثبت یادداشت",
-                                fontWeight = FontWeight.SemiBold ,
-                                color = textColor
-                            )
-                        }
-                    }
-                }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmClick,
+                enabled = noteText.isNotBlank(),
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
+            ) {
+                Text(
+                    text = "ثبت یادداشت",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCancelClick,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(
+                    text = "انصراف",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
-    }
+    )
 }
-
-
-
-
 
 data class MiniFabItems(
     val icon: ImageVector,

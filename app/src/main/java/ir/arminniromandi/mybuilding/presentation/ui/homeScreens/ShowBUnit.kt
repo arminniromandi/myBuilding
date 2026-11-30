@@ -1,164 +1,200 @@
 package ir.arminniromandi.mybuilding.presentation.screen
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults.buttonColors
-import androidx.compose.material.Divider
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
-import ir.arminniromandi.mybuilding.R
 import ir.arminniromandi.mybuilding.data.local.dataBase.dataModel.BuildingTable.BUser
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.backDialog
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.customButton
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.editTextColor
-import ir.arminniromandi.mybuilding.presentation.Activity.ui.theme.editTextColor_Text
 import ir.arminniromandi.mybuilding.presentation.viewModel.home.ShowBUnitViewModel
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 
 @Composable
 fun ShowBUnit(
-    viewModel: ShowBUnitViewModel = hiltViewModel()
+    viewModel: ShowBUnitViewModel = hiltViewModel(),
+    onBack: () -> Unit = {}
 ) {
     val allUsers by viewModel.allUsers.collectAsState()
     val isDialogVisible by viewModel.isDialogVisible.collectAsState()
     val selectedUnit by viewModel.selectedUnit.collectAsState()
     val selectedUnitUsers by viewModel.selectedUnitUsers.collectAsState()
 
-    val textColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
+    val totalResidents = allUsers.sumOf { it.U_Unit }
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(vertical = 16.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .statusBarsPadding()
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "نمایش افراد واحد ساختمان",
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
-                    color = Color.White
-                )
-            )
-        }
-
-        Divider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            thickness = 0.5.dp
-        )
-
+        // Header
         Row(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = "Edit",
-                modifier = Modifier.padding(start = 12.dp),
-                tint = textColor
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "بازگشت",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
 
-            Text(
-                text = "تعداد افراد",
-                fontSize = 18.sp,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    color = textColor
-                )
-            )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "واحدها و ساکنین",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "مدیریت تعداد نفرات هر واحد",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-            Text(
-                text = "واحد",
-                fontSize = 20.sp,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    color = textColor
-                )
-            )
-        }
-
-        LazyColumn(
-            Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-        ) {
-            items(
-                items = allUsers,
-                key = { user -> user.U_id }
-            ) { user ->
-                ItemshowBUnit(
-                    users = user,
-                    onClick = viewModel::openEditDialog
-                )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Groups,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "$totalResidents نفر",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
         }
 
-        if (isDialogVisible) {
-            ShowDialog(
-                unit = selectedUnit,
-                count = selectedUnitUsers,
-                onDismiss = viewModel::closeDialog,
-                onIncreaseClick = viewModel::increaseUnitUsers,
-                onDecreaseClick = viewModel::decreaseUnitUsers,
-                onConfirmClick = viewModel::updateSelectedUnitUsers
-            )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        if (allUsers.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Groups,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = "واحدی ثبت نشده است",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "هنوز اطلاعات واحدی برای این ساختمان موجود نیست.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(
+                    items = allUsers,
+                    key = { user -> user.U_id }
+                ) { user ->
+                    ItemshowBUnit(
+                        users = user,
+                        onClick = viewModel::openEditDialog
+                    )
+                }
+            }
         }
+    }
+
+    if (isDialogVisible) {
+        ShowDialog(
+            unit = selectedUnit,
+            count = selectedUnitUsers,
+            onDismiss = viewModel::closeDialog,
+            onIncreaseClick = viewModel::increaseUnitUsers,
+            onDecreaseClick = viewModel::decreaseUnitUsers,
+            onConfirmClick = viewModel::updateSelectedUnitUsers
+        )
     }
 }
 
@@ -167,58 +203,72 @@ fun ItemshowBUnit(
     users: BUser,
     onClick: (BUser) -> Unit
 ) {
-    Row(
-        Modifier
+    Surface(
+        onClick = { onClick(users) },
+        modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp)
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.secondary)
-            .padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .defaultMinSize(minHeight = 68.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Button(
-            onClick = {
-                onClick(users)
-            },
-            colors = buttonColors(
-                backgroundColor = customButton
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "ویرایش",
-                fontSize = 18.sp,
-                color = Color.White,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakhr)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = users.U_Number.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "واحد ${users.U_Number}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (users.U_Unit == 0) "واحد خالی" else "${users.U_Unit} نفر ساکن",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = { onClick(users) },
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
                 )
-            )
+                Text(
+                    text = "ویرایش",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
         }
-
-        Text(
-            text = users.U_Unit.toString(),
-            fontSize = 24.sp,
-            color = Color.White,
-            style = TextStyle(
-                fontFamily = FontFamily(
-                    Font(R.font.yekanbakh)
-                )
-            )
-        )
-
-        Text(
-            text = users.U_id.toString(),
-            color = Color.White,
-            fontSize = 24.sp,
-            style = TextStyle(
-                fontFamily = FontFamily(
-                    Font(R.font.yekanbakh)
-                )
-            )
-        )
     }
 }
 
@@ -231,95 +281,116 @@ internal fun ShowDialog(
     onDecreaseClick: () -> Unit,
     onConfirmClick: () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onDismiss
-    ) {
-        Column(
-            Modifier
-                .clip(shape = RoundedCornerShape(12.dp))
-                .fillMaxWidth()
-                .background(backDialog),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Spacer(modifier = Modifier.height(16.dp))
-
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        title = {
             Text(
-                text = "$unit : واحد",
-                fontSize = 24.sp,
-                color = Color.White,
-                fontFamily = FontFamily(Font(R.font.yekanbakh))
+                text = "ویرایش ساکنین واحد $unit",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                IconButton(
-                    onClick = onIncreaseClick,
-                    modifier = Modifier
-                        .clip(shape = RoundedCornerShape(4.dp))
-                        .background(Color.Green)
-                ) {
-                    Image(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add"
-                    )
-                }
-
                 Text(
-                    text = count.toString(),
-                    fontSize = 34.sp,
-                    color = editTextColor_Text,
-                    modifier = Modifier
-                        .clip(shape = RoundedCornerShape(8.dp))
-                        .background(editTextColor)
-                        .padding(horizontal = 34.dp, vertical = 4.dp)
+                    text = "تعداد نفرات ساکن در این واحد را مشخص کنید:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                IconButton(
-                    onClick = onDecreaseClick,
-                    modifier = Modifier
-                        .clip(shape = RoundedCornerShape(4.dp))
-                        .background(Color.Red)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.baseline_remove_24),
-                        contentDescription = "Add"
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = onDecreaseClick,
+                            enabled = count > 0,
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Remove,
+                                contentDescription = "کاهش تعداد نفرات"
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = count.toString(),
+                                style = MaterialTheme.typography.displaySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "نفر",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = onIncreaseClick,
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "افزایش تعداد نفرات"
+                            )
+                        }
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+        },
+        confirmButton = {
             Button(
                 onClick = onConfirmClick,
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .clip(
-                        RoundedCornerShape(8.dp)
-                    ),
-                shape = RoundedCornerShape(8.dp),
-                colors = buttonColors(
-                    backgroundColor = MaterialTheme.colorScheme.primary
-                )
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
             ) {
                 Text(
-                    text = "ویرایش",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakhsb)
-                    )
+                    text = "ذخیره تغییرات",
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Text(
+                    text = "انصراف",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-    }
+    )
 }

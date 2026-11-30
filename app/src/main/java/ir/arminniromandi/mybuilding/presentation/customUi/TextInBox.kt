@@ -1,78 +1,86 @@
 package ir.arminniromandi.mybuilding.presentation.customUi
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import ir.arminniromandi.mybuilding.R
 
 @Composable
 fun TextInBox(
     text: String,
-    color : Color,
-    icon:ImageVector,
-    onClick : () ->Unit
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    icon: ImageVector,
+    subtitle: String? = null,
+    iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    iconTintColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    onClick: () -> Unit
 ) {
-
-    Box(
+    Row(
         modifier = Modifier
-            .padding(12.dp)
-            .clickable {
-                onClick()
-            }
             .fillMaxWidth()
-            .padding(top = 8.dp)
-            .padding(horizontal = 8.dp)
-
-        ,
-        contentAlignment = Alignment.Center
+            .defaultMinSize(minHeight = 64.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
-
-        Row (
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically ,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ){
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconContainerColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = iconTintColor
+            )
+        }
 
-
-            Icon(imageVector = icon,
-                contentDescription ="" ,
-                modifier = Modifier.size(42.dp),
-                tint = color
-                )
-
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
                 text = text,
-                Modifier,
-                color = color,
-                style = TextStyle(
-                    fontFamily = FontFamily(
-                        Font(R.font.yekanbakh)
-                    ),
-                    fontSize = 20.sp
-                )
+                style = MaterialTheme.typography.titleMedium,
+                color = color
             )
-
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
-
-
